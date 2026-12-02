@@ -12,7 +12,7 @@ commercial use, as stated in the upstream definition's license metadata.
 The original metadata is retained in `vendor/bottts.json`, the generated Lua
 module, and every generated SVG.
 
-Source: https://github.com/dicebear/styles/blob/1873bd8f4d0876742716c589345f847d60632b16/src/bottts.json
+Source: https://github.com/dicebear/styles/blob/5e0ecf9b325c3bbfaae192451232aa491bdff454/src/bottts.json
 
 The vendored JSON is unmodified. `scripts/import_style.py` converts it to a Lua
 table, preserving SVG attribute order. Its SHA256 is recorded in the generated
