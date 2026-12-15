@@ -56,7 +56,7 @@ available options for an editor.
 See [customization](https://kyonru.github.io/love-dicebear/customization/) and the
 [options reference](https://kyonru.github.io/love-dicebear/options/) for details.
 
-![An animated cat avatar changes its eyes, collar, background, and fur color](examples/customization.gif)
+![Lua options update beside a cat avatar as its eyes, collar, background, and fur color change](examples/customization.gif)
 
 ## Display and save
 
