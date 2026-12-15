@@ -61,9 +61,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
@@ -71,31 +68,12 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.candidate.outputs.tag }}
         run: python scripts/package_release.py --version "$RELEASE_TAG"
-      - name: Generate concise release notes
-        env:
-          RELEASE_TAG: ${{ needs.candidate.outputs.tag }}
-        run: |
-          python3 scripts/release_notes.py --tag "$RELEASE_TAG" \
-            --repository "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" > dist/RELEASE_NOTES.md
-      - name: Add optional AI overview
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          RELEASE_NOTES_OPENAI_API_KEY: ${{ secrets.RELEASE_NOTES_OPENAI_API_KEY }}
-        shell: bash
-        run: |
-          overview=$(python3 scripts/release_overview.py dist/RELEASE_NOTES.md)
-          if [[ -n "$overview" ]]; then
-            { printf '%s\n\n' "$overview"; cat dist/RELEASE_NOTES.md; } > dist/RELEASE_NOTES.tmp
-            mv dist/RELEASE_NOTES.tmp dist/RELEASE_NOTES.md
-          fi
       - uses: actions/upload-artifact@v6
         with:
           name: release-library
           path: |
             dist/*.zip
             dist/SHA256SUMS
-            dist/RELEASE_NOTES.md
           if-no-files-found: error
 
   publish:
@@ -108,6 +86,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v7
         with:
           name: release-library
@@ -145,7 +125,9 @@ jobs:
           fi
 
           assets=(dist/*.zip dist/SHA256SUMS)
-          notes=dist/RELEASE_NOTES.md
+          notes="$RUNNER_TEMP/love-dicebear-release.md"
+          python3 scripts/release_notes.py --tag "$RELEASE_TAG" \
+            --repository "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" > "$notes"
           draft=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq ".[] | select(.tag_name == \"$RELEASE_TAG\" and .draft) | [.author.login, .target_commitish] | @tsv")
           if [[ -n "$draft" ]]; then
