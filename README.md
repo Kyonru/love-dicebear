@@ -110,9 +110,9 @@ npm run dev -- --dialogue # Two avatars in a short scene
 
 The launcher sets up love-thorvg. In the [catalog](examples/catalog.lua), browse
 styles, edit settings, save SVGs, or switch to HTTP rendering for PNGs and cache
-controls. In the [dialogue](examples/dialogue.lua), press Space or click **Next line**
-to advance the conversation. The `examples/` directory also contains the editor
-controls and the Abel font used by the catalog.
+controls. In the [dialogue](examples/dialogue.lua), only the current speaker
+appears. Press Space or Enter, or click anywhere, to advance. The `examples/`
+directory also contains the editor controls and the Abel font used by the catalog.
 
 See [getting started](https://kyonru.github.io/love-dicebear/getting-started/)
 for setup and controls.

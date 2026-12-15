@@ -116,15 +116,6 @@ Rendering and cache actions are also clickable in the example's side panel.
 | C | Toggle HTTP disk caching |
 | T | Cycle cache lifetime: 5 minutes, 1 hour, 24 hours |
 | Enter | Retry or refresh from the HTTP server |
-
-## Try the dialogue example
-
-```sh
-npm run dev -- --dialogue
-```
-
-Miso the cat and Scout the dog take turns speaking. Press Space or Enter, or
-click **Next line**, to advance. Add `--no-animate` to keep both portraits still.
 | Delete | Clear the current URL's cache entry while keeping the preview |
 | Escape | Quit |
 
@@ -149,6 +140,16 @@ requires love-thorvg to be installed. The save path is printed to the console.
 
 For launcher overrides, offline setup, tests, and development workflows, see
 [contribute.md](https://github.com/Kyonru/love-dicebear/blob/main/contribute.md).
+
+## Try the dialogue example
+
+```sh
+npm run dev -- --dialogue
+```
+
+Miso appears on the left and Scout on the right when they speak. Press Space
+or Enter, or click anywhere, to advance. Press Esc to quit. Add `--no-animate`
+to keep each portrait still while the expressions change between lines.
 
 ## Verify a release download
 
