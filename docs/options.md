@@ -127,9 +127,8 @@ raise an error. Tags are exposed as editor metadata only. Multiple generated
 SVGs should be loaded as separate documents; inlining them into one DOM can
 collide on artwork IDs.
 
-Static output is tested byte-for-byte against **DiceBear Core 10.7.0**
-with the pinned style definitions in `vendor/`. For definitions with
-animation annotations, the reference test uses their static projection because
-Core 10.7.0's validator predates those annotations. DiceBear version 9
+Static output is tested byte-for-byte against **DiceBear Core 11.2.0**
+with the pinned style definitions in `vendor/`. The comparison removes Core's
+`data-dicebear-component` annotations from the reference SVGs. DiceBear version 9
 seeds and option names are not interchangeable with this API. Store the library
 version with saved avatars when you need stability across future upgrades.

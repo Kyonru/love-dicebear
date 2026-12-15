@@ -32,6 +32,16 @@ assert(renderer.render(style, options.resolve(style, edited)):find('<circle', 1,
 local cyclic = util.copy(style)
 cyclic.colors.background.contrastTo = 'ink'
 assert(not pcall(options.resolve, cyclic, {}))
+
+local colors = require('love_dicebear.colors')
+local constrained = {colors = {ink = {minContrast = {paper = 4.5, accent = 2}}}}
+local palettes = {paper = {'#ffffff'}, accent = {'#777777'}, ink = {'#666666', '#000000', '#ffffff'}}
+assert(colors.resolve(constrained, palettes, 'test').ink == '#000000')
+palettes.ink = {'#777777', '#666666'}
+assert(colors.resolve(constrained, palettes, 'alice').ink == '#666666')
+palettes.paper, palettes.accent = {}, {}
+assert(colors.resolve(constrained, palettes, 'test').ink == colors.resolve({}, palettes, 'test').ink)
+
 local vectors = {
   {'Ada Lovelace', 'AL'}, {'alice', 'AL'}, {"O'Connor", 'OC'},
   {'ß Müller', 'SSM'}, {'日本語', '日本'}, {'éclair', 'ÉC'},

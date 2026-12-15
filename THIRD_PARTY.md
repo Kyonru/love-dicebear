@@ -23,8 +23,9 @@ replace it.
 
 The random generator, option resolution, and SVG composition are adapted from
 DiceBear Core 10.7.0, copyright (c) 2026 Florian Körner, MIT licensed.
-Animation timeline interpretation and SVG keyframe compilation also follow
-DiceBear Core 11.0.0. The complete MIT notice is in `vendor/DICEBEAR-LICENSE`.
+Animation timeline interpretation and SVG keyframe compilation follow
+DiceBear Core 11.0.0. Minimum palette contrast rules follow Core 11.2.0.
+The complete MIT notice is in `vendor/DICEBEAR-LICENSE`.
 
 Reference: https://github.com/dicebear/dicebear and
 https://www.dicebear.com/create-styles/implement-dicebear-core/

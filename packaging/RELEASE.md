@@ -22,7 +22,7 @@ saved seed. Preserve the library version with saved avatar settings.
 
 Static output remains covered by byte-for-byte reference tests; animated output
 is covered by timeline and native pixel tests, not full browser pixel parity.
-SVG parity tests compare against DiceBear Core 10.7.0. Keep the library version
+SVG parity tests compare against DiceBear Core 11.2.0. Keep the library version
 alongside saved settings when reproducibility across upgrades matters.
 
 Renderer compatibility depends on the SVG features it supports. ThorVG text

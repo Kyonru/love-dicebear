@@ -18,15 +18,6 @@ const names = process.argv.slice(2);
 const available = readdirSync('vendor').filter(n => n.endsWith('.json')).map(n => n.slice(0,-5)).sort();
 for (const name of names) assert(available.includes(name), `Unknown style: ${name}`);
 let total = 0;
-// The pinned catalog uses schema 2 animation annotations. This library produces
-// static SVGs; Core 10.7.0 validates schema 1, so compare the static projection.
-// Keep the complete, unmodified definition in vendor/ and the Lua style module.
-function staticDefinition(value) {
-  if (Array.isArray(value)) return value.map(staticDefinition);
-  if (value && typeof value === 'object') return Object.fromEntries(
-    Object.entries(value).filter(([key]) => key !== 'animations').map(([key,v]) => [key,staticDefinition(v)]));
-  return value;
-}
 function lua(value) {
   if (typeof value === 'string') return JSON.stringify(value);
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
@@ -35,7 +26,7 @@ function lua(value) {
 }
 for (const name of names.length ? names : available) {
 const definition = JSON.parse(readFileSync(`vendor/${name}.json`, 'utf8'));
-const style = new Style(staticDefinition(definition));
+const style = new Style(definition);
 const options = name === 'bottts' ? botttsCases(definition) : casesForStyle(definition);
 const cases = options.map(options => ({style:name, options}));
 const directory = mkdtempSync(join(tmpdir(), 'love-dicebear-parity-'));
@@ -49,13 +40,16 @@ try {
   const run = spawnSync(command, args, {encoding:'utf8', timeout:60000});
   assert.equal(run.status, 0, run.error?.message || run.stderr || run.stdout);
   for (let i = 0; i < cases.length; i++) {
-    assert.equal(readFileSync(join(directory,`${i+1}.svg`),'utf8'), new Avatar(style,options[i]).toString(),
+    // Core 11 annotates component uses. Preserve the library's static SVG format.
+    const expected = new Avatar(style, options[i]).toString()
+      .replace(/(<use\b[^>]*?) data-dicebear-component="[^"]*"/g, '$1');
+    assert.equal(readFileSync(join(directory,`${i+1}.svg`),'utf8'), expected,
       `SVG differs for ${name} case ${i+1}: ${JSON.stringify(options[i])}`);
   }
-  console.log(`PASS ${name}: ${cases.length} byte-identical SVGs and round-trips`);
+  console.log(`PASS ${name}: ${cases.length} matching static SVGs and round-trips`);
   total += cases.length;
 } finally {
   rmSync(directory,{recursive:true,force:true});
 }
 }
-console.log(`PASS: ${total} SVGs match DiceBear Core 10.7.0`);
+console.log(`PASS: ${total} static SVGs match DiceBear Core 11.2.0 after stripping its component annotations`);

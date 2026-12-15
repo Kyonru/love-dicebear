@@ -28,17 +28,22 @@ function M.playing(element, options)
   return result
 end
 
+local function controlPoints(value)
+  return value.x1 or value[1], value.y1 or value[2], value.x2 or value[3], value.y2 or value[4]
+end
+
 local function easing(value, t)
   if value == 'hold' then return t < 1 and 0 or 1 end
   local points = type(value) == 'table' and value or easings[value]
   if not points then return t end
+  local x1, y1, x2, y2 = controlPoints(points)
   local function bezier(a, b, x) return 3*(1-x)^2*x*a + 3*(1-x)*x*x*b + x^3 end
   local lo, hi = 0, 1
   for _ = 1, 30 do
     local mid = (lo + hi)/2
-    if bezier(points[1], points[3], mid) < t then lo = mid else hi = mid end
+    if bezier(x1, x2, mid) < t then lo = mid else hi = mid end
   end
-  return bezier(points[2], points[4], (lo+hi)/2)
+  return bezier(y1, y2, (lo+hi)/2)
 end
 M.easing = easing
 
@@ -76,7 +81,7 @@ function M.sample(track, seconds)
 end
 
 local function cssEasing(value)
-  if type(value) == 'table' then return 'cubic-bezier(' .. table.concat(value, ',') .. ')' end
+  if type(value) == 'table' then return 'cubic-bezier(' .. table.concat({controlPoints(value)}, ',') .. ')' end
   return ({easeIn='ease-in',easeOut='ease-out',easeInOut='ease-in-out',hold='step-end'})[value] or value or 'linear'
 end
 local function declaration(kind, value)

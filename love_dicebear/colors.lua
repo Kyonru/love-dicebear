@@ -1,5 +1,6 @@
 local prng = require('love_dicebear.prng')
 local linear = require('love_dicebear.data.linearized')
+local util = require('love_dicebear.util')
 local M = {}
 
 local function luminance(color)
@@ -7,6 +8,31 @@ local function luminance(color)
   local g = linear[tonumber(color:sub(4, 5), 16) + 1]
   local b = linear[tonumber(color:sub(6, 7), 16) + 1]
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
+end
+
+local function contrastRatio(a, b)
+  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
+end
+
+local function chooseByMinContrast(candidates, minimums, resolve)
+  local references = {}
+  for _, name in ipairs(util.keys(minimums)) do
+    local color = resolve(name)
+    if color then references[#references + 1] = {luminance = luminance(color), ratio = minimums[name]} end
+  end
+  if #references == 0 then return candidates[1] end
+
+  -- Keep the seeded order among passing colors and among equally good fallbacks.
+  local best, bestScore = nil, 0
+  for _, color in ipairs(candidates) do
+    local lum, score = luminance(color), math.huge
+    for _, ref in ipairs(references) do
+      score = math.min(score, contrastRatio(lum, ref.luminance) / ref.ratio)
+    end
+    if score >= 1 then return color end
+    if score > bestScore then best, bestScore = color, score end
+  end
+  return best
 end
 
 -- Resolve constraints recursively, independent of Lua table iteration order.
@@ -24,7 +50,7 @@ function M.resolve(style, palettes, seed)
         local target, ranked = luminance(reference), {}
         for i, color in ipairs(candidates) do
           local lum = luminance(color)
-          ranked[i] = {color = color, index = i, ratio = (math.max(lum, target) + 0.05) / (math.min(lum, target) + 0.05)}
+          ranked[i] = {color = color, index = i, ratio = contrastRatio(lum, target)}
         end
         table.sort(ranked, function(a, b)
           if a.ratio == b.ratio then return a.index < b.index end
@@ -45,7 +71,9 @@ function M.resolve(style, palettes, seed)
     end
     if #filtered > 0 then candidates = filtered end
     if not definition.contrastTo then candidates = prng.shuffle(seed, name .. 'Color', candidates) end
-    result[name], visiting[name] = candidates[1] or false, nil
+    local color = candidates[1]
+    if definition.minContrast then color = chooseByMinContrast(candidates, definition.minContrast, resolve) end
+    result[name], visiting[name] = color or false, nil
     return result[name]
   end
   for name in pairs(palettes) do resolve(name) end

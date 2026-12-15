@@ -12,6 +12,13 @@ t.block.fill='none'; near(a.sample(t,4),1)
 near(a.easing('hold',.9),0); near(a.easing('hold',1),1)
 near(a.easing('easeInOut',.5),.5)
 near(a.easing({0,0,1,1},.25),.25)
+local curve = {x1=.25,y1=-.5,x2=.75,y2=1.5}
+near(a.easing(curve,.25),a.easing({.25,-.5,.75,1.5},.25))
+local context = a.context({animationRespectReducedMotion=false},'test',false)
+context:wrap('<path/>',{},{{name='slide',duration=1,tracks={translateX={keyframes={
+  {at=0,value=0,easing=curve},{at=100,value=10},
+}}}}})
+assert(context:stylesheet():find('cubic-bezier(0.25,-0.5,0.75,1.5)',1,true))
 local m = a.matrix({kind='rotate',block={origin={x=50,y=50}}}, 90, {0,0,10,10})
 near(m[1],0);near(m[2],1);near(m[5],10);near(m[6],0)
 local plain = d.generate('cats',{seed='test'})
