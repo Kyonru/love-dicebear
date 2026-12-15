@@ -67,6 +67,15 @@ Run `npm ci --ignore-scripts` when you want the JavaScript reference used by
 to its path; the same pinned checksum is checked. The launcher does not watch
 files or hot-reload; restart it after editing Lua.
 
+## Regenerate the README GIF
+
+With LÖVE and FFmpeg with the `drawtext` filter installed, run
+`npm run gif:customization` to rebuild `examples/customization.gif`. The script
+opens the catalog in LÖVE, applies the edits in `scripts/capture_customization.lua`,
+and builds the code panel from the recorded settings. Set
+`LOVE_DICEBEAR_MONO_FONT` to a monospace font file to override the default or
+supply one when FFmpeg cannot find a system monospace font.
+
 ## Run tests and update styles
 
 ```sh

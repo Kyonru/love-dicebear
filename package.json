@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "setup": "node scripts/dev.mjs --setup",
+    "gif:customization": "node scripts/generate_customization_gif.mjs",
     "test": "node tests/parity.mjs",
     "test:dev": "node --test tests/dev.test.mjs"
   },
