@@ -179,7 +179,10 @@ Node dependencies, and development tooling are excluded. Builds use stable
 paths, timestamps, permissions, and ordering for repeatable archives.
 
 The release workflow reuses the test workflow, then verifies the archive
-checksum before uploading it to GitHub Releases with generated release notes.
+checksum before uploading it to GitHub Releases. Notes identify the bundled
+catalog and highlight style additions, removals, features, fixes, and performance
+changes since the previous stable tag. Use `feat:`, `fix:`, or `perf:` subjects
+that describe the user-visible change so it can appear in the summary.
 Only the publishing job has repository write permissions. The workflow skips
 published versions and preserves existing tags. If publication fails after the
 workflow creates a draft, rerun the failed job on the same commit to resume it.

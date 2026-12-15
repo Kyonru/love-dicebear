@@ -86,6 +86,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v7
         with:
           name: release-library
@@ -123,6 +125,9 @@ jobs:
           fi
 
           assets=(dist/*.zip dist/SHA256SUMS)
+          notes="$RUNNER_TEMP/love-dicebear-release.md"
+          python3 scripts/release_notes.py --tag "$RELEASE_TAG" \
+            --repository "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" > "$notes"
           draft=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq ".[] | select(.tag_name == \"$RELEASE_TAG\" and .draft) | [.author.login, .target_commitish] | @tsv")
           if [[ -n "$draft" ]]; then
@@ -132,18 +137,11 @@ jobs:
               exit 1
             fi
             gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
-            gh release edit "$RELEASE_TAG" --draft=false
+            gh release edit "$RELEASE_TAG" --notes-file "$notes" --draft=false
             exit 0
           fi
 
           if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
-          dicebear_version=$(cat vendor/dicebear-styles.version)
-          dicebear_commit=$(cat vendor/dicebear-styles.commit)
-          notes="$RUNNER_TEMP/love-dicebear-release.md"
-          {
-            printf 'This release bundles [DiceBear styles v%s](https://github.com/dicebear/styles/tree/%s).\n\n' "$dicebear_version" "$dicebear_commit"
-            cat packaging/RELEASE.md
-          } > "$notes"
           gh release create "$RELEASE_TAG" "${assets[@]}" \
-            --generate-notes --notes-file "$notes" \
+            --notes-file "$notes" \
             --title "love-dicebear $RELEASE_TAG" "${flags[@]}"
