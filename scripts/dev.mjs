@@ -109,6 +109,7 @@ export async function findLove(env = process.env) {
 }
 
 export function rendererFor(args) {
+  if (args[0] === '--dialogue') return 'thorvg';
   if (args.includes('--http-test')) return 'http';
   const index = args.indexOf('--renderer');
   const renderer = index < 0 ? 'thorvg' : args[index + 1];
@@ -120,6 +121,7 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
     console.log('npm run dev                 Install renderer if missing, then launch LÖVE\n'
+      + 'npm run dev -- --dialogue    Play a short dialogue between two avatars\n'
       + 'npm run setup               Install renderer without launching\n'
       + 'npm run dev -- --render-test Run native rendering checks\n'
       + 'npm run dev -- --style initials --font examples/fonts/Abel-Regular.ttf  Preview SVG text (updated ThorVG required)\n'

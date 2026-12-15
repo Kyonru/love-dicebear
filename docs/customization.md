@@ -61,5 +61,5 @@ Use Up/Down to select a setting, Left/Right to change it, and E to type. Enter a
 typed input; Escape cancels it. Backspace outside text input removes that option's
 explicit override. See [all example controls](getting-started.md#example-controls).
 
-The example's `example/editor.lua` contains the control logic and validation;
+The example's `examples/editor.lua` contains the control logic and validation;
 it is separate from the runtime library and excluded from release ZIPs.

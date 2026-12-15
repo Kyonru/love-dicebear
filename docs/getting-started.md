@@ -116,6 +116,15 @@ Rendering and cache actions are also clickable in the example's side panel.
 | C | Toggle HTTP disk caching |
 | T | Cycle cache lifetime: 5 minutes, 1 hour, 24 hours |
 | Enter | Retry or refresh from the HTTP server |
+
+## Try the dialogue example
+
+```sh
+npm run dev -- --dialogue
+```
+
+Miso the cat and Scout the dog take turns speaking. Press Space or Enter, or
+click **Next line**, to advance. Add `--no-animate` to keep both portraits still.
 | Delete | Clear the current URL's cache entry while keeping the preview |
 | Escape | Quit |
 

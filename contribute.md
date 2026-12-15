@@ -15,17 +15,18 @@ Use Lua 5.1, Lua 5.4, or LuaJIT for standalone tests. Install LÖVE 11.x for
 rendering checks and Node.js 22 or newer for the launcher and parity tests.
 Python 3.11 or newer is needed to build the documentation.
 
-## Run the example
+## Run the examples
 
 Install [LÖVE 11.x](https://love2d.org/) and Node.js 22 or newer, then run:
 
 ```sh
-npm run dev
+npm run dev               # Avatar catalog and editor
+npm run dev -- --dialogue # Two animated avatars in a short scene
 ```
 
 This downloads the **love-thorvg v0.3.0** release for your machine, verifies its
 pinned SHA256 checksum, installs the renderer and license notices in the ignored
-`love_thorvg/` directory, and launches the example. Subsequent runs reuse the
+`love_thorvg/` directory, and launches the selected example. Subsequent runs reuse the
 installed renderer and work offline. An existing local renderer is preserved;
 an incomplete installation reports an error instead of being overwritten.
 

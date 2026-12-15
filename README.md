@@ -97,17 +97,22 @@ Use `love . --no-animate` to start with motion off. Only styles and variants wit
 timelines animate; HTTP PNG previews remain static. Text styles automatically
 use the bundled Abel font; pass `--font path/to/font.ttf` to use another font.
 
-## Try the example
+## Try the examples
 
 From a checkout, with LÖVE 11.x and Node.js 22+ installed:
 
 ```sh
-npm run dev
+npm run dev               # Avatar catalog and editor
+npm run dev -- --dialogue # Two avatars in a short scene
 ```
 
-The launcher installs love-thorvg and opens the avatar browser. Browse styles,
-edit avatar settings, and save SVGs, or switch to HTTP rendering for PNGs and cache
-controls. See [getting started](https://kyonru.github.io/love-dicebear/getting-started/)
+The launcher sets up love-thorvg. In the [catalog](examples/catalog.lua), browse
+styles, edit settings, save SVGs, or switch to HTTP rendering for PNGs and cache
+controls. In the [dialogue](examples/dialogue.lua), press Space or click **Next line**
+to advance the conversation. The `examples/` directory also contains the editor
+controls and the Abel font used by the catalog.
+
+See [getting started](https://kyonru.github.io/love-dicebear/getting-started/)
 for setup and controls.
 
 ## License

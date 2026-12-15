@@ -1,5 +1,5 @@
 local dicebear = require('love_dicebear')
-local Editor = require('example.editor')
+local Editor = require('examples.editor')
 local editor, edits, input, state
 edits = 0
 editor = Editor.new(function(nextInput)
