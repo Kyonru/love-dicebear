@@ -147,9 +147,10 @@ For launcher overrides, offline setup, tests, and development workflows, see
 npm run dev -- --dialogue
 ```
 
-Miso appears on the left and Scout on the right when they speak. Press Space
-or Enter, or click anywhere, to advance. Press Esc to quit. Add `--no-animate`
-to keep each portrait still while the expressions change between lines.
+Miso stays on the left and Scout on the right. The bubble points to the
+speaker, and the listener fades to grayscale. Press Space or Enter, or click
+anywhere, to advance. Press Esc to quit. Add `--no-animate` to keep the
+portraits still while their expressions change between lines.
 
 ## Verify a release download
 
