@@ -22,8 +22,9 @@ Functions do not mutate your input tables or change `math.random` state.
 
 ## `version`
 
-The installed library's version string, currently `2.0.0`. Save it alongside
-avatars when reproducibility across future upgrades matters.
+The installed love-dicebear library version. Save it alongside avatars when
+reproducibility across future upgrades matters. The repository README badge
+and each release's notes show the bundled DiceBear styles version.
 
 ```lua
 local saved = {version = dicebear.version, style = 'bottts', settings = settings}

@@ -1,5 +1,7 @@
 # love-dicebear
 
+[![DiceBear styles v11.1.0](https://img.shields.io/badge/DiceBear%20styles-v11.1.0-blue)](https://github.com/dicebear/styles/tree/v11.1.0)
+
 Customizable [DiceBear](https://www.dicebear.com/) avatars for Lua and
 [LÖVE](https://love2d.org/). Generate deterministic SVGs locally, render them
 with your choice of SVG renderer, or download PNGs through the optional HTTP

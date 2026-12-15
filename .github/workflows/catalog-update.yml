@@ -25,35 +25,38 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: dicebear/styles
-          ref: main
+          fetch-depth: 0
           path: .cache/dicebear-upstream
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-      - name: Import catalog and bump minor version
+      - name: Import the latest stable DiceBear release
+        id: catalog
         run: python scripts/update_catalog.py --upstream .cache/dicebear-upstream
-      - name: Ensure update labels exist
+      - name: Ensure the release labels exist
+        if: steps.catalog.outputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ steps.catalog.outputs.bump }}
         run: |
           gh label create update --color 0366d6 --description 'Upstream catalog update' --force
-          gh label create minor --color 0e8a16 --description 'Minor library release on merge' --force
+          gh label create "$BUMP" --color 0e8a16 --description 'Library release version bump' --force
       - uses: peter-evans/create-pull-request@v8
+        if: steps.catalog.outputs.tag
         id: pr
         with:
           branch: automation/dicebear-catalog
           base: main
           delete-branch: true
-          title: 'chore: update DiceBear catalog (minor release)'
-          commit-message: 'chore: update DiceBear catalog and bump minor version'
+          title: 'chore: update DiceBear catalog to ${{ steps.catalog.outputs.tag }}'
+          commit-message: 'chore: update DiceBear catalog to ${{ steps.catalog.outputs.tag }}'
           labels: |
             update
-            minor
+            ${{ steps.catalog.outputs.bump }}
           body: |
-            Updates the vendored DiceBear catalog, generated Lua styles, immutable
-            source links, and library minor version. Removed upstream styles are
-            removed locally as well; review removals and artwork license changes.
+            Imports the [DiceBear styles ${{ steps.catalog.outputs.tag }}](https://github.com/dicebear/styles/tree/${{ steps.catalog.outputs.tag }}) catalog for love-dicebear ${{ steps.catalog.outputs.library_tag }}.
+            Review style removals and artwork license changes.
 
             Test and documentation workflows are dispatched on this branch.
             Review compatibility and wait for checks before merging. Merging this

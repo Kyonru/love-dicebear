@@ -1,13 +1,13 @@
 ## Animated avatars and updated renderer
 
-love-dicebear 2.0.0 includes the released DiceBear 11 catalog and opt-in animation
-for its 21 animated styles. Export browser-compatible SVG keyframes or play them
+love-dicebear supports opt-in animation for styles with timelines. Export
+browser-compatible SVG keyframes or play them
 locally with love-thorvg 0.3.0 (ThorVG 1.2.0-dev, pinned November 25 revision).
 
 - Global and named animation switches, speed, and delay controls.
 - Native pause, play, seek, resize, and reusable textures.
 - SVG font support in the pinned renderer; applications supply licensed fonts.
-- Monthly catalog update PRs and minor releases on merge.
+- Monthly catalog update PRs bump the same part of the love-dicebear version as the upstream change.
 
 ## Upgrade from 1.x
 
@@ -40,7 +40,7 @@ archive's SHA-256 checksum.
 
 Extract the ZIP and copy `love_dicebear.lua` and `love_dicebear/` into your game.
 Keep the bundled license notices when distributing it. The archive includes
-all 63 styles, a version marker, and an installation guide.
+the style catalog, a library version marker, and an installation guide.
 
 The ThorVG and HTTP adapters are included as optional Lua modules. Install
 love-thorvg separately if you want local SVG rendering, or provide system curl

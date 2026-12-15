@@ -181,17 +181,24 @@ Do not move a published tag to different code.
 
 ## Automated catalog updates
 
-The **Update DiceBear catalog** workflow checks `dicebear/styles` main monthly on the first day at
-09:23 UTC and can also be run from the Actions tab. It compares the upstream
-`src/*.json` files with `vendor/`. Unchanged artwork does not create a PR or bump
-the version, even if unrelated upstream commits have landed.
+The **Update DiceBear catalog** workflow checks stable `dicebear/styles` tags
+monthly on the first day at 09:23 UTC. You can also run it from the Actions tab.
+It imports the newest tagged catalog when that tag advances the bundled version.
 
-When definitions change, the bot opens or refreshes one PR on
-`automation/dicebear-catalog`, labeled `update` and `minor`. It copies the original
-JSON bytes, records the upstream SHA in `vendor/dicebear-styles.commit`, regenerates
-Lua modules and `STYLES.md`, updates attribution links, removes deleted styles,
-and bumps the library version to the next minor (for example, `1.2.3` → `1.3.0`).
-DiceBear Core remains pinned separately; this automation updates artwork only.
+The bot opens or refreshes one PR on `automation/dicebear-catalog`. It records
+the tag version in `vendor/dicebear-styles.version` and its exact commit in
+`vendor/dicebear-styles.commit`. The bot copies the original JSON bytes,
+regenerates Lua modules and `STYLES.md`, updates attribution links and the
+README badge, and removes deleted styles. Release notes show the recorded
+DiceBear version and link to its commit. The development-only DiceBear Core
+reference has its own pin.
+
+love-dicebear keeps its own version for library fixes and features. Catalog
+updates increment the corresponding part of that version once, using the
+highest part that changed upstream. From love-dicebear `2.1.0` with DiceBear
+`11.1.0`, importing DiceBear `11.1.1`, `11.2.0`, or `12.0.0` would produce
+love-dicebear `2.1.1`, `2.2.0`, or `3.0.0` respectively. The PR carries the
+`update` label and the matching `patch`, `minor`, or `major` label.
 
 Enable **Settings → Actions → General → Workflow permissions → Allow GitHub
 Actions to create and approve pull requests**. The workflow uses `GITHUB_TOKEN`;
@@ -206,7 +213,7 @@ Lua support before the update can pass. Require the test checks in branch
 protection if merges must be prevented when validation fails.
 
 Merging this branch into `main` with both labels runs the complete release test
-suite on the merge commit, packages the library, creates its matching `vX.Y.0`
+suite on the merge commit, packages the library, creates its matching `vX.Y.Z`
 tag, and publishes the GitHub release and checksum. Tag creation and publishing
 happen in the same workflow because bot-created tags do not trigger another
 workflow. Existing releases and tags are never overwritten. If a release fails,

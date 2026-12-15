@@ -22,7 +22,9 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.head.ref == 'automation/dicebear-catalog' &&
        contains(github.event.pull_request.labels.*.name, 'update') &&
-       contains(github.event.pull_request.labels.*.name, 'minor'))
+       (contains(github.event.pull_request.labels.*.name, 'major') ||
+        contains(github.event.pull_request.labels.*.name, 'minor') ||
+        contains(github.event.pull_request.labels.*.name, 'patch')))
     uses: ./.github/workflows/test.yml
 
   package:
@@ -48,9 +50,9 @@ jobs:
               tag = os.environ['REF_NAME']
           else:
               source = Path('love_dicebear/init.lua').read_text()
-              version = re.search(r"local M = \{version = '(\d+\.\d+\.0)'\}", source)
+              version = re.search(r"local M = \{version = '(\d+\.\d+\.\d+)'\}", source)
               if not version:
-                  raise SystemExit('Catalog release requires a stable minor version')
+                  raise SystemExit('Catalog release requires a stable library version')
               tag = 'v' + version[1]
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write('tag=' + tag + '\n')
@@ -99,6 +101,13 @@ jobs:
         run: |
           flags=()
           if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
+          dicebear_version=$(cat vendor/dicebear-styles.version)
+          dicebear_commit=$(cat vendor/dicebear-styles.commit)
+          notes="$RUNNER_TEMP/love-dicebear-release.md"
+          {
+            printf 'This release bundles [DiceBear styles v%s](https://github.com/dicebear/styles/tree/%s).\n\n' "$dicebear_version" "$dicebear_commit"
+            cat packaging/RELEASE.md
+          } > "$notes"
           gh release create "$RELEASE_TAG" dist/*.zip dist/SHA256SUMS \
-            --verify-tag --generate-notes --notes-file packaging/RELEASE.md \
+            --verify-tag --generate-notes --notes-file "$notes" \
             --title "love-dicebear $RELEASE_TAG" "${flags[@]}"
