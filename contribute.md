@@ -150,8 +150,9 @@ for the full publishing setup.
 
 ## Package and publish a release
 
-Releases follow the same tag-driven approach as love-thorvg. There is one
-portable archive, because the Lua library does not bundle native dependencies.
+The Release workflow checks the library version on every push to `main`. It
+publishes an unpublished stable version after the tests pass. The library
+ships as one portable archive without native dependencies.
 
 1. Set `version` in `love_dicebear/init.lua` to the intended release version.
 2. Update the guides for any API changes and run the relevant tests above.
@@ -162,19 +163,13 @@ portable archive, because the Lua library does not bundle native dependencies.
    python3 scripts/package_release.py --version v2.0.0
    ```
 
-4. Commit the changes, then push the release commit and matching tag:
+4. Push or merge the release commit to `main`. The workflow creates the tag
+   and publishes the archive. If tests fail, push the fixes with the same
+   version to retry publication.
 
-   ```sh
-   git push origin main
-   git -c tag.gpgSign=false tag -a v2.0.0 -m "love-dicebear v2.0.0"
-   git push origin v2.0.0
-   ```
-
-The tag must match the Lua version exactly (with a leading `v`). Prerelease tags
-such as `v1.1.0-rc.1` produce GitHub prereleases. Creating the tag publishes a
-release automatically after the full Lua/parity suite and packaging tests pass.
-No release is created by an ordinary branch push. Merged catalog update PRs
-also publish releases as described below.
+You can also dispatch **Release** on `main` or push an explicit tag that matches
+the Lua version with a leading `v`. Use an explicit tag such as `v2.1.0-rc.1`
+to publish a prerelease.
 
 The packager writes `dist/love-dicebear-<version>.zip` and `dist/SHA256SUMS`.
 The ZIP includes the Lua entry point, all runtime Lua modules and styles,
@@ -185,9 +180,9 @@ paths, timestamps, permissions, and ordering for repeatable archives.
 
 The release workflow reuses the test workflow, then verifies the archive
 checksum before uploading it to GitHub Releases with generated release notes.
-Only the publishing job has repository write permissions. Existing releases
-are not overwritten; investigate a failed publication before retrying it.
-Do not move a published tag to different code.
+Only the publishing job has repository write permissions. The workflow skips
+published versions and preserves existing tags. If publication fails after the
+workflow creates a draft, rerun the failed job on the same commit to resume it.
 
 ## Automated catalog updates
 
@@ -223,13 +218,9 @@ same comment. Review failed jobs before merging. A new upstream feature may
 require Lua changes on the bot branch. Require the test checks in branch
 protection if merges must be prevented when validation fails.
 
-Merging this branch into `main` with both labels runs the complete release test
-suite on the merge commit, packages the library, creates its matching `vX.Y.Z`
-tag, and publishes the GitHub release and checksum. Tag creation and publishing
-happen in the same workflow because bot-created tags do not trigger another
-workflow. Existing releases and tags are never overwritten. If a release fails,
-inspect the run and rerun failed jobs; if a tag already exists it must point to
-the same merge commit. Manual tag releases continue to work as before.
+Merging the catalog PR pushes the new library version to `main`, which starts
+the same Release workflow used for library fixes and features. Tag creation
+and publication happen in that workflow.
 
 To reproduce an update locally, check out `dicebear/styles` separately and run:
 

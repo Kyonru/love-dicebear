@@ -10,6 +10,14 @@ SEMVER = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z
 NOTICES = ("LICENSE", "STYLES.md", "THIRD_PARTY.md", "vendor/DICEBEAR-LICENSE", "vendor/UNICODE-LICENSE")
 
 
+def library_version(root):
+    source = (root / "love_dicebear/init.lua").read_text(encoding="utf-8")
+    match = re.search(r"local M = \{version = '([^']+)'\}", source)
+    if not match:
+        raise ValueError("missing version in love_dicebear/init.lua")
+    return match[1]
+
+
 def release_version(root, tag):
     if not re.fullmatch("v" + SEMVER, tag):
         raise ValueError("release tag must be vMAJOR.MINOR.PATCH, optionally with a prerelease suffix")
@@ -18,9 +26,7 @@ def release_version(root, tag):
         for identifier in version.split("-", 1)[1].split("."):
             if identifier.isdigit() and len(identifier) > 1 and identifier.startswith("0"):
                 raise ValueError("numeric prerelease identifiers cannot have leading zeros")
-    source = (root / "love_dicebear/init.lua").read_text(encoding="utf-8")
-    match = re.search(r"local M = \{version = '([^']+)'\}", source)
-    if not match or match[1] != version:
+    if library_version(root) != version:
         raise ValueError("tag must match love_dicebear/init.lua's version")
     return version
 

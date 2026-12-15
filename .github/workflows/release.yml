@@ -2,66 +2,73 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
-  pull_request:
-    types: [closed]
     branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  test:
+  candidate:
     if: >-
-      github.event_name == 'push' ||
-      (github.event.pull_request.merged == true &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       github.event.pull_request.head.ref == 'automation/dicebear-catalog' &&
-       contains(github.event.pull_request.labels.*.name, 'update') &&
-       (contains(github.event.pull_request.labels.*.name, 'major') ||
-        contains(github.event.pull_request.labels.*.name, 'minor') ||
-        contains(github.event.pull_request.labels.*.name, 'patch')))
+      (github.event_name == 'push' && !github.event.deleted) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check for an unpublished version
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag=$(python3 - <<'PYTHON'
+          import os
+          from scripts.package_release import ROOT, library_version, release_version
+
+          is_tag = os.environ['GITHUB_REF_TYPE'] == 'tag'
+          tag = os.environ['GITHUB_REF_NAME'] if is_tag else 'v' + library_version(ROOT)
+          version = release_version(ROOT, tag)
+          if is_tag or '-' not in version:
+              print(tag)
+          PYTHON
+          )
+          if [[ -z "$tag" ]]; then
+            echo 'Prereleases are published from explicit tags.'
+            exit 0
+          fi
+
+          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$tag\" and .draft == false) | .id")
+          if [[ -n "$published" ]]; then
+            echo "$tag is already published."
+            exit 0
+          fi
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: candidate
+    if: needs.candidate.outputs.tag != ''
     uses: ./.github/workflows/test.yml
 
   package:
-    needs: test
-    outputs:
-      tag: ${{ steps.version.outputs.tag }}
+    needs: [candidate, test]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
-      - name: Select release tag
-        id: version
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          python - <<'PYTHON'
-          import os, re
-          from pathlib import Path
-          if os.environ['EVENT_NAME'] == 'push':
-              tag = os.environ['REF_NAME']
-          else:
-              source = Path('love_dicebear/init.lua').read_text()
-              version = re.search(r"local M = \{version = '(\d+\.\d+\.\d+)'\}", source)
-              if not version:
-                  raise SystemExit('Catalog release requires a stable library version')
-              tag = 'v' + version[1]
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write('tag=' + tag + '\n')
-          PYTHON
       - name: Validate version and package library
         env:
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_TAG: ${{ needs.candidate.outputs.tag }}
         run: python scripts/package_release.py --version "$RELEASE_TAG"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: release-library
           path: |
@@ -70,36 +77,65 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: package
+    needs: [candidate, package]
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-${{ needs.candidate.outputs.tag }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           name: release-library
           path: dist
       - name: Verify downloaded archive
         working-directory: dist
         run: sha256sum --check SHA256SUMS
-      - name: Tag merged catalog release
-        if: github.event_name == 'pull_request'
-        env:
-          RELEASE_TAG: ${{ needs.package.outputs.tag }}
-        run: |
-          git fetch origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG" || {
-            git tag "$RELEASE_TAG" "$GITHUB_SHA"
-            git push origin "refs/tags/$RELEASE_TAG"
-          }
-          test "$(git rev-parse "$RELEASE_TAG^{commit}")" = "$GITHUB_SHA"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.package.outputs.tag }}
+          RELEASE_TAG: ${{ needs.candidate.outputs.tag }}
         shell: bash
         run: |
-          flags=()
+          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$RELEASE_TAG\" and .draft == false) | .id")
+          if [[ -n "$published" ]]; then
+            echo "$RELEASE_TAG is already published."
+            exit 0
+          fi
+
+          commit=$(git rev-parse HEAD)
+          ref="refs/tags/$RELEASE_TAG"
+          existing_tag=$(git ls-remote --refs origin "$ref")
+          flags=(--target "$commit")
+          if [[ -n "$existing_tag" ]]; then
+            git fetch --no-tags origin "$ref"
+            if [[ $(git rev-parse 'FETCH_HEAD^{commit}') != "$commit" ]]; then
+              echo "::error::Existing tag $RELEASE_TAG points to a different commit."
+              exit 1
+            fi
+            flags+=(--verify-tag)
+          elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            echo "::error::Tag $RELEASE_TAG was removed before publishing."
+            exit 1
+          fi
+
+          assets=(dist/*.zip dist/SHA256SUMS)
+          draft=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$RELEASE_TAG\" and .draft) | [.author.login, .target_commitish] | @tsv")
+          if [[ -n "$draft" ]]; then
+            IFS=$'\t' read -r author target <<< "$draft"
+            if [[ "$author" != 'github-actions[bot]' || ( -z "$existing_tag" && "$target" != "$commit" ) ]]; then
+              echo "::error::Draft $RELEASE_TAG belongs to another author or commit."
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+            gh release edit "$RELEASE_TAG" --draft=false
+            exit 0
+          fi
+
           if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
           dicebear_version=$(cat vendor/dicebear-styles.version)
           dicebear_commit=$(cat vendor/dicebear-styles.commit)
@@ -108,6 +144,6 @@ jobs:
             printf 'This release bundles [DiceBear styles v%s](https://github.com/dicebear/styles/tree/%s).\n\n' "$dicebear_version" "$dicebear_commit"
             cat packaging/RELEASE.md
           } > "$notes"
-          gh release create "$RELEASE_TAG" dist/*.zip dist/SHA256SUMS \
-            --verify-tag --generate-notes --notes-file "$notes" \
+          gh release create "$RELEASE_TAG" "${assets[@]}" \
+            --generate-notes --notes-file "$notes" \
             --title "love-dicebear $RELEASE_TAG" "${flags[@]}"
