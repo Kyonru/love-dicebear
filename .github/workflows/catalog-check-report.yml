@@ -1,0 +1,75 @@
+name: Report catalog check results
+
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [automation/dicebear-catalog]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+concurrency:
+  group: catalog-check-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # Use only GitHub API data. This write-capable workflow never loads code or artifacts from the tested branch.
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const run = context.payload.workflow_run;
+            const label = 'catalog checks failed';
+            const marker = '<!-- catalog-check-report -->';
+            const outcomes = ['success', 'failure', 'timed_out', 'action_required'];
+
+            const { data: pulls } = await github.rest.pulls.list({
+              owner, repo, state: 'open', base: 'main', head: `${owner}:${run.head_branch}`,
+            });
+            const pull = pulls.find(item => item.head.repo?.full_name === `${owner}/${repo}` &&
+              item.labels.some(item => item.name === 'update'));
+            if (!pull) return;
+
+            // Read the newest actionable result so a delayed event cannot undo a newer report.
+            const [result] = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              owner, repo, workflow_id: run.workflow_id, branch: run.head_branch,
+              head_sha: pull.head.sha, status: 'completed',
+            }, ({ data }, done) => {
+              const latest = data.find(item => outcomes.includes(item.conclusion));
+              if (latest) done();
+              return latest ? [latest] : [];
+            });
+            if (!result) return;
+
+            const issue = { owner, repo, issue_number: pull.number };
+            const comments = await github.paginate(github.rest.issues.listComments, issue);
+            const previous = comments.find(comment => comment.user?.login === 'github-actions[bot]' &&
+              comment.body?.startsWith(marker));
+            const { data: current } = await github.rest.pulls.get({ owner, repo, pull_number: pull.number });
+            if (current.state !== 'open' || current.head.sha !== result.head_sha) return;
+
+            const flagged = current.labels.some(item => item.name === label);
+            const tested = `[Test for ${result.head_sha.slice(0, 7)}](${result.html_url})`;
+            let body;
+            if (result.conclusion === 'success') {
+              if (flagged) await github.rest.issues.removeLabel({ ...issue, name: label });
+              if (!previous) return;
+              body = `${tested} passed. The catalog compatibility flag has been cleared.`;
+            } else {
+              if (!flagged) await github.rest.issues.addLabels({ ...issue, labels: [label] });
+              body = `${tested} needs attention. Review the failed jobs before merging. ` +
+                'If a style requires a new DiceBear feature, add Lua support on this PR and rerun Test.';
+            }
+
+            body = `${marker}\n${body}`;
+            if (previous && previous.body !== body) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else if (!previous) {
+              await github.rest.issues.createComment({ ...issue, body });
+            }

@@ -207,10 +207,11 @@ no personal token or additional secret is needed. The workflow must be merged
 into `main` before its schedule and manual dispatch are available.
 
 Bot-created PR events do not trigger other workflows with `GITHUB_TOKEN`, so the
-bot explicitly dispatches **Test** and **Documentation** on its branch. Check those
-runs before merging; the bot never merges automatically. Review license changes,
-removed styles, and parity failures. A new upstream feature may require manual
-Lua support before the update can pass. Require the test checks in branch
+bot explicitly dispatches **Test** and **Documentation** on its branch. A failed
+Test run for the PR's current commit adds a `catalog checks failed` label and a
+comment linking to the run. A passing Test run clears the label and updates the
+same comment. Review failed jobs before merging. A new upstream feature may
+require Lua changes on the bot branch. Require the test checks in branch
 protection if merges must be prevented when validation fails.
 
 Merging this branch into `main` with both labels runs the complete release test

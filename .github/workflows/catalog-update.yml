@@ -34,7 +34,7 @@ jobs:
       - name: Import the latest stable DiceBear release
         id: catalog
         run: python scripts/update_catalog.py --upstream .cache/dicebear-upstream
-      - name: Ensure the release labels exist
+      - name: Ensure the catalog PR labels exist
         if: steps.catalog.outputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,6 +42,7 @@ jobs:
         run: |
           gh label create update --color 0366d6 --description 'Upstream catalog update' --force
           gh label create "$BUMP" --color 0e8a16 --description 'Library release version bump' --force
+          gh label create 'catalog checks failed' --color b60205 --description 'Review the Test workflow before merging this catalog update' --force
       - uses: peter-evans/create-pull-request@v8
         if: steps.catalog.outputs.tag
         id: pr
@@ -59,8 +60,9 @@ jobs:
             Review style removals and artwork license changes.
 
             Test and documentation workflows are dispatched on this branch.
-            Review compatibility and wait for checks before merging. Merging this
-            PR publishes the new version after the release checks pass.
+            If Test fails, the bot labels this PR and links to the run. Review
+            compatibility and wait for checks before merging. Merging this PR
+            publishes the new version after the release checks pass.
       # GITHUB_TOKEN PR events do not start workflows; dispatch them explicitly.
       - name: Run checks on the bot branch
         if: steps.pr.outputs.pull-request-number
