@@ -183,6 +183,11 @@ checksum before uploading it to GitHub Releases. Notes identify the bundled
 catalog and highlight style additions, removals, features, fixes, and performance
 changes since the previous stable tag. Use `feat:`, `fix:`, or `perf:` subjects
 that describe the user-visible change so it can appear in the summary.
+To add a one-sentence AI overview, set the repository Actions secret
+`RELEASE_NOTES_OPENAI_API_KEY` to an OpenAI API key. The optional step sends only
+the selected bullets to the API. The factual notes still publish if the key is
+absent or the API call fails.
+
 Only the publishing job has repository write permissions. The workflow skips
 published versions and preserves existing tags. If publication fails after the
 workflow creates a draft, rerun the failed job on the same commit to resume it.
