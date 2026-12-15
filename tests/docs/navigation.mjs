@@ -14,14 +14,15 @@ try {
   const context = await browser.newContext({viewport: {width: 1440, height: 900}, colorScheme: 'light'});
   const errors = [], missing = [];
   // Exercise the exact Pages base path without publishing a test build or using a server.
-  await context.route(origin + '**', async route => {
+  const serveDocs = async route => {
     let relative = decodeURIComponent(new URL(route.request().url()).pathname.slice('/love-dicebear/'.length));
     if (!relative || relative.endsWith('/')) relative += 'index.html';
     const file = path.resolve(root, 'site', relative);
     if (!file.startsWith(path.join(root, 'site') + path.sep)) return route.abort();
     try { await route.fulfill({path: file}); }
     catch { missing.push(relative); await route.fulfill({status: 404, body: 'Not found'}); }
-  });
+  };
+  await context.route(origin + '**', serveDocs);
   const page = await context.newPage();
   lastPage = page;
   page.on('pageerror', error => errors.push(error.message));
@@ -72,17 +73,14 @@ try {
   await page.locator('article h1').filter({hasText: /^bottts/}).waitFor();
   assert.ok((await page.locator('article').innerText()).includes('eyesVariant'));
   assert.equal(await page.evaluate(() => window.navigationSentinel), 'same-document');
-  const mobile = await context.newPage();
+  // Start with a dark system preference and no storage from the desktop session.
+  const mobileContext = await browser.newContext({viewport: {width: 390, height: 844}, colorScheme: 'dark'});
+  await mobileContext.route(origin + '**', serveDocs);
+  const mobile = await mobileContext.newPage();
   lastPage = mobile;
   mobile.on('pageerror', error => errors.push(error.message));
-  await mobile.setViewportSize({width: 390, height: 844});
   await mobile.goto(origin + 'api/http/');
   await mobile.waitForFunction(() => typeof document$ !== 'undefined');
-  await expectScheme(mobile, 'default');
-  // A fresh visit should honor a dark system preference without a saved override.
-  await mobile.evaluate(() => localStorage.clear());
-  await mobile.emulateMedia({colorScheme: 'dark'});
-  await mobile.reload();
   await expectScheme(mobile, 'slate');
   await mobile.screenshot({path: path.join(output, 'http-api-dark-mobile.png'), fullPage: true});
   await mobile.getByTitle('Switch to light mode', {exact: true}).click();
