@@ -1,6 +1,6 @@
 # love-dicebear
 
-[![DiceBear styles v11.1.0](https://img.shields.io/badge/DiceBear%20styles-v11.1.0-blue)](https://github.com/dicebear/styles/tree/v11.1.0)
+[![DiceBear styles v11.2.1](https://img.shields.io/badge/DiceBear%20styles-v11.2.1-blue)](https://github.com/dicebear/styles/tree/v11.2.1)
 [![love-thorvg v0.3.0](https://img.shields.io/badge/love--thorvg-v0.3.0-blue)](https://github.com/Kyonru/love-thorvg/releases/tag/v0.3.0)
 [![ThorVG 1.2.0-dev](https://img.shields.io/badge/ThorVG-1.2.0--dev-blue)](https://github.com/thorvg/thorvg/commit/7793957774e5b494c07ac77cf555789ce3ae059c)
 
